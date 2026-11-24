@@ -35,7 +35,8 @@ SatelliteOrbitSim/
 ```bash
 # Build
 mkdir build && cd build
-cmake .. && make -j$(sysctl -n hw.ncpu)
+cmake .. -DCMAKE_BUILD_TYPE=Release
+make -j$(nproc 2>/dev/null || sysctl -n hw.ncpu)   # Linux or macOS
 
 # Run tests
 ./run_tests
@@ -45,6 +46,25 @@ cmake .. && make -j$(sysctl -n hw.ncpu)
 
 # Multi-threaded simulation
 ./orbit_sim_mt
+```
+
+## Results
+
+Measured on a 2-core Linux VM (GCC 13, `-O2`, Release build):
+
+| Check | Result |
+|---|---|
+| Energy conservation, circular LEO, RK4, one full orbit | relative energy error **3.3e-11** |
+| Euler vs RK4 at the same step size | position error **0.22** vs **2.4e-10** (about 9 orders of magnitude) |
+| 8-satellite constellation, 1 day at 1-minute steps, `std::thread` | **7 ms** (1,441 points per satellite) |
+| Unit tests (`./run_tests`) | all pass |
+
+Sample test output:
+
+```
+Testing circular orbit conservation... PASSED (energy error: 3.2581e-11, radius error: 3.26058e-11)
+Testing Euler vs RK4 accuracy... PASSED (Euler err: 0.220496, RK4 err: 2.35182e-10)
+All 8 satellites simulated in 7 ms using 8 threads.
 ```
 
 ## Tech Stack
